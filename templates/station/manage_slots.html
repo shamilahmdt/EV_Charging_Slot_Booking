@@ -1,0 +1,373 @@
+{% extends 'base/base.html' %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-100">
+    <!-- Header Section -->
+    <header class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between">
+                <h2 class="text-2xl font-bold text-gray-900 sm:text-3xl">
+                    Manage Charging Slots
+                </h2>
+                <button onclick="showAddSlotModal()"
+                        class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all duration-200">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Add New Slot
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        {% if messages %}
+            <div class="mb-6 space-y-4">
+                {% for message in messages %}
+                    <div class="flex items-center p-4 rounded-lg {% if message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">
+                        <svg class="h-5 w-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            {% if message.tags == 'error' %}
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                            {% else %}
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                            {% endif %}
+                        </svg>
+                        <p class="text-sm font-medium">{{ message }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {% for slot in slots %}
+            <div class="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow duration-300">
+                <div class="p-6">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">
+                            Slot {{ slot.slot_number }}
+                        </h3>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
+                            {% if slot.maintenance_mode %}bg-yellow-100 text-yellow-700
+                            {% elif slot.is_available %}bg-green-100 text-green-700
+                            {% else %}bg-red-100 text-red-700{% endif %}">
+                            {{ slot.maintenance_mode|yesno:"Maintenance,Available,Occupied" }}
+                        </span>
+                    </div>
+                    <dl class="mt-4 space-y-3 text-sm">
+                        <div class="flex justify-between">
+                            <dt class="font-medium text-gray-500">Type</dt>
+                            <dd class="text-gray-900">{{ slot.get_slot_type_display }}</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt class="font-medium text-gray-500">Power Output</dt>
+                            <dd class="text-gray-900">{{ slot.power_output }} kW</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt class="font-medium text-gray-500">Charge (30 min)</dt>
+                            <dd class="text-gray-900">₹{{ slot.charge_per_30min|default:"25.00" }}</dd>
+                        </div>
+                        {% if slot.last_maintenance_date %}
+                        <div class="flex justify-between">
+                            <dt class="font-medium text-gray-500">Last Maintenance</dt>
+                            <dd class="text-gray-900">{{ slot.last_maintenance_date|date:"M d, Y" }}</dd>
+                        </div>
+                        {% endif %}
+                    </dl>
+                    <div class="mt-6 flex space-x-3">
+                        <button onclick="showEditSlotModal('{{ slot.id }}', '{{ slot.slot_number }}', '{{ slot.slot_type }}', {{ slot.power_output }}, {{ slot.is_available|yesno:'true,false' }}, {{ slot.charge_per_30min|default:'25.00' }})"
+                                class="flex-1 py-2 px-4 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200">
+                            Edit
+                        </button>
+                        <button onclick="toggleMaintenance('{{ slot.id }}', '{{ slot.maintenance_mode|yesno:'true,false' }}')"
+                                class="flex-1 py-2 px-4 bg-white text-gray-700 text-sm font-medium rounded-md border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200">
+                            {{ slot.maintenance_mode|yesno:"End,Start" }} Maintenance
+                        </button>
+                        <button onclick="deleteSlot('{{ slot.id }}')"
+                                class="flex-1 py-2 px-4 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200">
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-span-full text-center py-12">
+                <p class="text-gray-500 text-lg">No slots available. Add a new slot to get started!</p>
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+</div>
+
+<!-- Add/Edit Slot Modal -->
+<div id="slotModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden transition-opacity duration-300">
+    <div class="fixed inset-0 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div id="slotModalContent" class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 transform transition-all duration-300">
+                <h3 class="text-xl font-semibold text-gray-900 mb-6" id="modalTitle">Add New Slot</h3>
+                <form id="slotForm" onsubmit="handleSlotSubmit(event)">
+                    <input type="hidden" id="slotId">
+                    <div class="space-y-6">
+                        <div>
+                            <label for="slotNumber" class="block text-sm font-medium text-gray-700">Slot Number</label>
+                            <input type="number" id="slotNumber" required min="1"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-all duration-200">
+                            <p class="mt-1 text-xs text-gray-500" id="totalSlotsText">Current total slots: {{ station.total_slots }}</p>
+                        </div>
+                        <div>
+                            <label for="slotType" class="block text-sm font-medium text-gray-700">Charging Type</label>
+                            <select id="slotType" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-all duration-200">
+                                <option value="standard">Standard</option>
+                                <option value="fast">Fast Charging</option>
+                                <option value="super">Super Fast Charging</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="powerOutput" class="block text-sm font-medium text-gray-700">Power Output (kW)</label>
+                            <input type="number" id="powerOutput" required min="0" step="0.1"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-all duration-200">
+                        </div>
+                        <div>
+                            <label for="chargePer30Min" class="block text-sm font-medium text-gray-700">Charge per 30 Minutes (₹)</label>
+                            <input type="number" id="chargePer30Min" required min="0.01" step="0.01"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-all duration-200">
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="isAvailable"
+                                   class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                            <label for="isAvailable" class="ml-2 text-sm text-gray-700">Available for Booking</label>
+                        </div>
+                    </div>
+                    <div class="mt-8 flex space-x-4">
+                        <button type="button" onclick="hideSlotModal()"
+                                class="flex-1 py-2 px-4 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-200">
+                            Cancel
+                        </button>
+                        <button type="submit"
+                                class="flex-1 py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200">
+                            Save
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Maintenance Confirmation Modal -->
+<div id="maintenanceModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden transition-opacity duration-300">
+    <div class="fixed inset-0 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div id="maintenanceModalContent" class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 transform transition-all duration-300">
+                <h3 class="text-xl font-semibold text-gray-900 mb-4" id="maintenanceTitle">Start Maintenance</h3>
+                <p class="text-sm text-gray-600 mb-6" id="maintenanceMessage">
+                    Are you sure you want to start maintenance for this slot? The slot will be unavailable for booking during maintenance.
+                </p>
+                <div class="flex space-x-4">
+                    <button type="button" onclick="hideMaintenanceModal()"
+                            class="flex-1 py-2 px-4 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-200">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="confirmMaintenance()"
+                            class="flex-1 py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200">
+                        Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// State Management
+let maintenanceSlotId = null;
+let maintenanceMode = false;
+let totalSlots = {{ station.total_slots }};
+
+// CSRF Token
+const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+if (!csrfToken) console.error('CSRF token not found');
+
+// Slot Modal Functions
+function showAddSlotModal() {
+    document.getElementById('modalTitle').textContent = 'Add New Slot';
+    document.getElementById('slotId').value = '';
+    document.getElementById('slotForm').reset();
+    document.getElementById('chargePer30Min').value = '25.00'; // Default value
+    toggleModal('slotModal', true);
+}
+
+function showEditSlotModal(id, number, type, power, available, chargePer30Min) {
+    document.getElementById('modalTitle').textContent = 'Edit Slot';
+    document.getElementById('slotId').value = id;
+    document.getElementById('slotNumber').value = number;
+    document.getElementById('slotType').value = type;
+    document.getElementById('powerOutput').value = power;
+    document.getElementById('isAvailable').checked = available;
+    document.getElementById('chargePer30Min').value = chargePer30Min;
+    toggleModal('slotModal', true);
+}
+
+function hideSlotModal() {
+    toggleModal('slotModal', false);
+}
+
+async function handleSlotSubmit(event) {
+    event.preventDefault();
+    
+    const slotId = document.getElementById('slotId').value;
+    const slotNumber = parseInt(document.getElementById('slotNumber').value);
+    
+    const data = {
+        action: slotId ? 'update' : 'create',
+        slot_number: slotNumber,
+        slot_type: document.getElementById('slotType').value,
+        power_output: parseFloat(document.getElementById('powerOutput').value),
+        is_available: document.getElementById('isAvailable').checked,
+        charge_per_30min: parseFloat(document.getElementById('chargePer30Min').value)
+    };
+    if (slotId) data.slot_id = slotId;
+
+    try {
+        const response = await fetch("{% url 'stations:manage_slots' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+            let errorMsg = typeof result.message === 'object' ? 
+                Object.values(result.message)[0] || 'Unknown error' : 
+                result.message || 'Failed to save slot';
+            throw new Error(errorMsg);
+        }
+        
+        if (result.new_total_slots && result.new_total_slots > totalSlots) {
+            totalSlots = result.new_total_slots;
+            document.getElementById('totalSlotsText').textContent = `Current total slots: ${totalSlots}`;
+        }
+        
+        hideSlotModal();
+        window.location.reload();
+    } catch (error) {
+        alert(`Error saving slot: ${error.message}`);
+        console.error('Slot save error:', error);
+    }
+}
+
+// Maintenance Modal Functions
+function toggleMaintenance(slotId, currentMode) {
+    maintenanceSlotId = slotId;
+    maintenanceMode = currentMode === 'true';
+    document.getElementById('maintenanceTitle').textContent = 
+        maintenanceMode ? 'End Maintenance' : 'Start Maintenance';
+    document.getElementById('maintenanceMessage').textContent = 
+        maintenanceMode 
+            ? 'Are you sure you want to end maintenance? The slot will be available for booking.'
+            : 'Are you sure you want to start maintenance? The slot will be unavailable for booking.';
+    toggleModal('maintenanceModal', true);
+}
+
+function hideMaintenanceModal() {
+    toggleModal('maintenanceModal', false);
+}
+
+async function confirmMaintenance() {
+    if (!maintenanceSlotId) return;
+
+    try {
+        const response = await fetch("{% url 'stations:manage_slots' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                action: 'update',
+                slot_id: maintenanceSlotId,
+                maintenance_mode: !maintenanceMode,
+                is_available: maintenanceMode
+            })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+            let errorMsg = typeof result.message === 'object' ? 
+                Object.values(result.message)[0] || 'Unknown error' : 
+                result.message || 'Failed to update maintenance';
+            throw new Error(errorMsg);
+        }
+        
+        hideMaintenanceModal();
+        window.location.reload();
+    } catch (error) {
+        alert(`Error updating maintenance: ${error.message}`);
+        console.error('Maintenance update error:', error);
+    }
+}
+
+// Delete Slot Function
+async function deleteSlot(slotId) {
+    if (!confirm('Are you sure you want to delete this slot?')) return;
+
+    try {
+        const response = await fetch("{% url 'stations:manage_slots' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                action: 'delete',
+                slot_id: slotId
+            })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+            let errorMsg = typeof result.message === 'object' ? 
+                Object.values(result.message)[0] || 'Unknown error' : 
+                result.message || 'Failed to delete slot';
+            throw new Error(errorMsg);
+        }
+        
+        window.location.reload();
+    } catch (error) {
+        alert(`Error deleting slot: ${error.message}`);
+        console.error('Slot delete error:', error);
+    }
+}
+
+// Utility Function for Modal Toggle
+function toggleModal(modalId, show) {
+    const modal = document.getElementById(modalId);
+    const content = document.getElementById(`${modalId}Content`);
+    if (show) {
+        modal.classList.remove('hidden');
+        content.classList.remove('scale-95');
+    } else if (content) {
+        content.classList.add('scale-95');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            if (modalId === 'maintenanceModal') maintenanceSlotId = null;
+        }, 300);
+    } else {
+        console.error(`${modalId} content not found`);
+        modal.classList.add('hidden');
+    }
+}
+
+// Click Outside to Close Modals
+window.onclick = function(event) {
+    const slotModal = document.getElementById('slotModal');
+    const maintenanceModal = document.getElementById('maintenanceModal');
+    if (event.target === slotModal) hideSlotModal();
+    if (event.target === maintenanceModal) hideMaintenanceModal();
+};
+</script>
+{% endblock %}

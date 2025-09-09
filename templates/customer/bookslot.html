@@ -1,0 +1,400 @@
+{% extends 'base/base.html' %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-7xl">
+    <h1 class="text-3xl font-bold text-gray-900 mb-6 text-center">Book a Charging Slot</h1>
+
+    <!-- Messages -->
+    {% if messages %}
+        <div class="space-y-4 mb-6">
+            {% for message in messages %}
+                <div class="rounded-lg {% if message.tags == 'error' %}bg-red-50{% else %}bg-green-50{% endif %} p-4 shadow-md">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            {% if message.tags == 'error' %}
+                                <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                                </svg>
+                            {% else %}
+                                <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                </svg>
+                            {% endif %}
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm font-medium {% if message.tags == 'error' %}text-red-800{% else %}text-green-800{% endif %}">
+                                {{ message }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Booking Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Map and Station Selection -->
+        <div class="lg:col-span-2">
+            <div class="bg-white shadow-lg rounded-xl p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">Select a Station</h2>
+                
+                <div id="map" class="w-full h-64 mb-6 rounded-lg shadow-inner"></div>
+
+                <form method="get" class="flex gap-2 mb-6" id="locationForm">
+                    <input type="hidden" name="lat" id="userLat" value="{{ user_lat }}">
+                    <input type="hidden" name="lon" id="userLon" value="{{ user_lon }}">
+                    <button type="button" id="getLocation" class="inline-flex items-center px-4 py-2 bg-blue-500 text-white text-sm font-medium rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200">
+                        <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        Use My Location
+                    </button>
+                </form>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-96 overflow-y-auto">
+                    {% for station in stations %}
+                        <div class="station-card bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer hover:border-indigo-300" data-station-id="{{ station.id }}" data-lat="{{ station.latitude }}" data-lon="{{ station.longitude }}">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-gray-900">{{ station.name }}</h3>
+                                <span class="inline-flex items-center px-2 py-1 bg-indigo-100 text-indigo-800 text-xs font-medium rounded-full">
+                                    {{ station.total_slots }} Slots
+                                </span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-1">{{ station.location }}</p>
+                            {% if station.min_charge and station.max_charge %}
+                                <p class="text-sm text-gray-700 mt-2">
+                                    <span class="font-medium text-indigo-600">
+                                        ₹{{ station.min_charge|floatformat:2 }}{% if station.min_charge != station.max_charge %} - ₹{{ station.max_charge|floatformat:2 }}{% endif %}
+                                    </span> per 30 min
+                                </p>
+                            {% else %}
+                                <p class="text-sm text-gray-500 mt-2">No pricing available</p>
+                            {% endif %}
+                            {% if station.latitude and station.longitude and user_lat and user_lon %}
+                                <p class="text-sm text-gray-500 mt-1">Road Distance: <span class="distance" data-lat="{{ station.latitude }}" data-lon="{{ station.longitude }}"></span> km</p>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <p class="text-gray-500 text-center col-span-2 py-4">No stations available.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Booking Form -->
+        <div class="bg-white shadow-lg rounded-xl p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Book Your Slot</h2>
+            <form method="POST" id="bookingForm" class="space-y-6">
+                {% csrf_token %}
+                <input type="hidden" name="station" id="selectedStation">
+
+                <div>
+                    <label for="booking_date" class="block text-sm font-medium text-gray-700">Select Date</label>
+                    <input type="date" id="booking_date" name="booking_date" required
+                           min="{{ today|date:'Y-m-d' }}"
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+
+                <div id="slotSelection" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700">Available Slots</label>
+                    <p class="text-xs text-gray-500 mt-1">Booking fee: ₹50 per slot. Usage charges apply separately.</p>
+                    <div class="mt-2 space-y-4 max-h-64 overflow-y-auto" id="slotsContainer"></div>
+                </div>
+
+                <button type="submit" class="w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-gray-400 disabled:cursor-not-allowed transition-all duration-200" disabled>
+                    Book Selected Slots (₹50 per slot)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Upcoming Bookings -->
+    <div class="mt-8 bg-white shadow-lg rounded-xl p-6">
+        <h2 class="text-xl font-semibold text-gray-900 mb-4">Your Upcoming Bookings</h2>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Station</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Slot</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for booking in upcoming_bookings %}
+                        <tr class="hover:bg-gray-50 transition duration-150">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ booking.slot.station.name }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Slot {{ booking.slot.slot_number }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ booking.booking_date|date:"M d, Y" }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ booking.start_time|time:"H:i" }} - {{ booking.end_time|time:"H:i" }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                    {% if booking.status == 'confirmed' %}bg-green-100 text-green-800
+                                    {% elif booking.status == 'pending' %}bg-yellow-100 text-yellow-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ booking.status|title }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                {% if booking.status == 'pending' %}
+                                    <a href="{% url 'customers:process_payment' booking_ids=booking.id %}" 
+                                       class="text-indigo-600 hover:text-indigo-900 font-medium mr-2">
+                                        Pay Now
+                                    </a>
+                                    {% if booking.booking_date > today %}
+                                        <form method="POST" action="{% url 'customers:cancel_booking' booking.id %}" onsubmit="return confirm('Are you sure you want to cancel this booking?');" class="inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="text-red-600 hover:text-red-900 font-medium">Cancel</button>
+                                        </form>
+                                    {% endif %}
+                                {% elif booking.booking_date > today and booking.status == 'confirmed' %}
+                                    <form method="POST" action="{% url 'customers:cancel_booking' booking.id %}" onsubmit="return confirm('Are you sure you want to cancel this booking?');" class="inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="text-red-600 hover:text-red-900 font-medium">Cancel</button>
+                                    </form>
+                                {% else %}
+                                    <span class="text-gray-400">N/A</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 text-sm text-gray-500 text-center">No upcoming bookings</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+window.initMap = function() {
+    const map = new google.maps.Map(document.getElementById('map'), {
+        zoom: 10,
+        center: { lat: 10.8314, lng: 76.0226 }
+    });
+    let markers = [];
+
+    document.querySelectorAll('.station-card').forEach(card => {
+        const lat = parseFloat(card.dataset.lat);
+        const lon = parseFloat(card.dataset.lon);
+        if (lat && lon) {
+            const marker = new google.maps.Marker({
+                position: { lat, lng: lon },
+                map: map,
+                title: card.querySelector('h3').textContent
+            });
+            markers.push(marker);
+            marker.addListener('click', () => selectStation(card.dataset.stationId));
+        }
+    });
+
+    const bounds = new google.maps.LatLngBounds();
+    markers.forEach(marker => bounds.extend(marker.getPosition()));
+    if (markers.length > 0) map.fitBounds(bounds);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const stationCards = document.querySelectorAll('.station-card');
+    const dateInput = document.getElementById('booking_date');
+    const slotSelection = document.getElementById('slotSelection');
+    const slotsContainer = document.getElementById('slotsContainer');
+    const form = document.getElementById('bookingForm');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const selectedStationInput = document.getElementById('selectedStation');
+    const getLocationBtn = document.getElementById('getLocation');
+
+    if (getLocationBtn) {
+        getLocationBtn.addEventListener('click', () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        document.getElementById('userLat').value = position.coords.latitude;
+                        document.getElementById('userLon').value = position.coords.longitude;
+                        document.getElementById('locationForm').submit();
+                    },
+                    error => alert('Unable to get location: ' + error.message)
+                );
+            } else {
+                alert('Geolocation is not supported by your browser');
+            }
+        });
+    }
+
+    if (dateInput) {
+        dateInput.addEventListener('change', updateAvailableSlots);
+    }
+
+    const userLat = parseFloat(document.getElementById('userLat').value);
+    const userLon = parseFloat(document.getElementById('userLon').value);
+    if (userLat && userLon && window.google) {
+        const service = new google.maps.DistanceMatrixService();
+        document.querySelectorAll('.distance').forEach(element => {
+            const storeLat = parseFloat(element.dataset.lat);
+            const storeLon = parseFloat(element.dataset.lon);
+            service.getDistanceMatrix({
+                origins: [{ lat: userLat, lng: userLon }],
+                destinations: [{ lat: storeLat, lng: storeLon }],
+                travelMode: 'DRIVING',
+                unitSystem: google.maps.UnitSystem.METRIC
+            }, (response, status) => {
+                if (status === 'OK' && response.rows[0].elements[0].status === 'OK') {
+                    const distance = response.rows[0].elements[0].distance.value / 1000;
+                    element.textContent = distance.toFixed(2);
+                } else {
+                    element.textContent = 'N/A';
+                }
+            });
+        });
+    }
+
+    function selectStation(stationId) {
+        selectedStationInput.value = stationId;
+        stationCards.forEach(card => card.classList.remove('ring-2', 'ring-indigo-500'));
+        const selectedCard = document.querySelector(`[data-station-id="${stationId}"]`);
+        selectedCard.classList.add('ring-2', 'ring-indigo-500');
+        updateAvailableSlots();
+    }
+
+    stationCards.forEach(card => {
+        card.addEventListener('click', () => selectStation(card.dataset.stationId));
+    });
+
+    function updateAvailableSlots() {
+        const stationId = selectedStationInput.value;
+        const date = dateInput.value;
+
+        if (!stationId || !date) {
+            slotSelection.classList.add('hidden');
+            slotsContainer.innerHTML = '';
+            submitButton.disabled = true;
+            return;
+        }
+
+        slotsContainer.innerHTML = '<div class="text-center py-4 text-gray-500">Loading available slots...</div>';
+        slotSelection.classList.remove('hidden');
+
+        fetch(`/get-available-slots/${stationId}/${date}/`)
+            .then(response => {
+                if (!response.ok) throw new Error(`Server error ${response.status}`);
+                return response.json();
+            })
+            .then(data => {
+                console.log('Available slots data:', data);
+                if (data.error) {
+                    slotsContainer.innerHTML = `<div class="text-center py-4 text-red-500">${data.error}</div>`;
+                    submitButton.disabled = true;
+                    return;
+                }
+                if (!data.slots || !data.slots.length) {
+                    slotsContainer.innerHTML = '<div class="text-center py-4 text-gray-500">No slots available at this station.</div>';
+                    submitButton.disabled = true;
+                    return;
+                }
+
+                slotsContainer.innerHTML = data.slots.map(slot => `
+                    <div class="border rounded-lg p-3 bg-gray-50 shadow-sm">
+                        <h4 class="text-md font-medium text-gray-900">Slot ${slot.number} (${slot.type})</h4>
+                        <p class="text-sm text-gray-600">Charge: ₹${slot.charge_per_hour.toFixed(2)}/hour (₹${slot.charge_per_30min.toFixed(2)} per 30 min)</p>
+                        <div class="space-y-2 mt-2">
+                            ${slot.all_times.map(time => `
+                                <label class="flex items-center space-x-2">
+                                    <input type="checkbox" name="booking_time" value="${time.start}"
+                                           data-slot-id="${slot.id}"
+                                           class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                                           ${time.is_booked ? 'disabled checked class="text-gray-400"' : ''}>
+                                    <span class="text-sm ${time.is_booked ? 'text-gray-400' : 'text-gray-700'}">
+                                        ${time.start} - ${time.end} ${time.is_booked ? '(Booked)' : ''}
+                                    </span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+
+                document.querySelectorAll('input[name="booking_time"]').forEach(checkbox => {
+                    if (!checkbox.disabled) {
+                        checkbox.addEventListener('change', updateFormInputs);
+                    }
+                });
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                slotsContainer.innerHTML = `<div class="text-center py-4 text-red-500">Error: ${error.message}</div>`;
+                submitButton.disabled = true;
+            });
+    }
+
+    function updateFormInputs() {
+        document.querySelectorAll('input[name="slot"], input[name="start_time"]').forEach(input => input.remove());
+        const checkedTimes = document.querySelectorAll('input[name="booking_time"]:checked:not(:disabled)');
+        checkedTimes.forEach(checkbox => {
+            const slotInput = document.createElement('input');
+            slotInput.type = 'hidden';
+            slotInput.name = 'slot';
+            slotInput.value = checkbox.dataset.slotId;
+            form.appendChild(slotInput);
+
+            const startTimeInput = document.createElement('input');
+            startTimeInput.type = 'hidden';
+            startTimeInput.name = 'start_time';
+            startTimeInput.value = checkbox.value;
+            form.appendChild(startTimeInput);
+
+            console.log(`Submitting slot_id: ${checkbox.dataset.slotId}, start_time: ${checkbox.value}`);
+        });
+        submitButton.disabled = checkedTimes.length === 0;
+    }
+
+    form.addEventListener('submit', e => {
+        if (!document.querySelectorAll('input[name="booking_time"]:checked:not(:disabled)').length) {
+            e.preventDefault();
+            alert('Please select at least one available time slot.');
+        }
+    });
+});
+
+
+function checkJourneyReminders() {
+    const userLat = parseFloat(document.getElementById('userLat').value);
+    const userLon = parseFloat(document.getElementById('userLon').value);
+    if (!userLat || !userLon) return;
+
+    fetch('/upcoming-bookings/')
+        .then(response => response.json())
+        .then(bookings => {
+            bookings.forEach(booking => {
+                fetch(`/travel-info/${booking.id}/${userLat}/${userLon}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.leave_in_minutes <= 5 && !sessionStorage.getItem(`notified_${booking.id}`)) {
+                            alert(`Leave now for ${booking.station_name} (${data.distance} km, ${data.duration} min) for your ${booking.start_time} booking!`);
+                            sessionStorage.setItem(`notified_${booking.id}`, 'true');
+                            // Add to in-app notifications
+                            fetch('/create-notification/', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                                body: JSON.stringify({
+                                    title: 'Leave Now',
+                                    message: `Leave now for ${booking.station_name} (${data.distance} km, ${data.duration} min) for your ${booking.start_time} booking!`,
+                                    booking_id: booking.id
+                                })
+                            });
+                        }
+                    });
+            });
+        });
+}
+
+setInterval(checkJourneyReminders, 60000);
+
+</script>
+
+<script src="https://maps.googleapis.com/maps/api/js?key={{ settings.GOOGLE_MAPS_API_KEY }}&libraries=places&callback=initMap" async defer></script>
+{% endblock %}

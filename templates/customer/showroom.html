@@ -1,0 +1,501 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Hero Section with Parallax Effect -->
+<div class="relative h-[500px] sm:h-[600px] overflow-hidden bg-gray-900">
+    <div class="absolute inset-0 transform translate-y-[-10%] transition-transform duration-1000 ease-out" id="parallaxImage">
+        <img class="w-full h-[600px] sm:h-[700px] object-cover filter brightness-75" 
+             src="{% static 'img/showroom.webp' %}"
+             alt="EV Showroom">
+        <div class="absolute inset-0 bg-gradient-to-b from-indigo-900/70 via-indigo-800/50 to-indigo-900/80"></div>
+    </div>
+    
+    <!-- Hero Content -->
+    <div class="relative h-full flex items-center">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+            <div class="max-w-2xl animate-fade-in-up">
+                <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-white drop-shadow-lg">
+                    Discover Our EV Showrooms
+                </h1>
+                <p class="mt-4 text-lg sm:text-xl text-indigo-100 leading-relaxed">
+                    Test drive or service the future of electric vehicles today.
+                </p>
+                <div class="mt-8 flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+                    <a href="#vehicles" 
+                       class="w-full sm:w-auto transform hover:scale-105 transition-transform duration-200 rounded-full bg-white px-6 py-3 text-sm font-semibold text-indigo-600 shadow-lg hover:text-indigo-500 focus:outline-none focus:ring-2 focus:ring-white scroll-smooth">
+                        View Vehicles
+                    </a>
+                    <a href="#bookings" 
+                       class="w-full sm:w-auto text-sm font-semibold text-white hover:text-indigo-200 transition-colors duration-200 flex items-center justify-center scroll-smooth">
+                        Your Bookings <span class="ml-1 group-hover:translate-x-1 transition-transform duration-200">→</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Messages Display -->
+{% if messages %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {% for message in messages %}
+            <div class="mb-4 rounded-lg {% if message.tags == 'error' %}bg-red-50{% else %}bg-green-50{% endif %} p-4 shadow-md">
+                <p class="text-sm font-medium {% if message.tags == 'error' %}text-red-800{% else %}text-green-800{% endif %}">
+                    {{ message }}
+                </p>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<!-- Main Content -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+    <!-- Showroom Filter -->
+    <div class="mb-12">
+        <div class="flex flex-col sm:flex-row items-center justify-between mb-8">
+            <h2 class="text-3xl font-bold text-gray-900">Our Showrooms</h2>
+            <div class="mt-4 sm:mt-0">
+                <select id="showroomFilter" 
+                        class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:text-sm bg-white text-gray-700">
+                    <option value="">All Showrooms</option>
+                    {% for showroom in showrooms %}
+                        <option value="{{ showroom.id }}">{{ showroom.name }} - {{ showroom.location }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for showroom in showrooms %}
+            <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 p-6">
+                {% if showroom.showroom_image %}
+                <div class="relative h-56 overflow-hidden rounded-t-2xl">
+                    <img src="{{ showroom.showroom_image.url }}" 
+                         alt="{{ showroom.name }}" 
+                         class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-500">
+                </div>
+                {% else %}
+                <div class="h-56 bg-gradient-to-br from-indigo-50 to-indigo-100 flex items-center justify-center rounded-t-2xl">
+                    <svg class="h-16 w-16 text-indigo-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                {% endif %}
+                <div class="p-6">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-semibold text-gray-900">{{ showroom.name }}</h3>
+                        <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </div>
+                    <p class="mt-2 text-gray-600">{{ showroom.location }}</p>
+                    <p class="mt-2 text-sm text-gray-500">Test Drives: <span class="font-semibold" id="testdrive-count-{{ showroom.id }}">{{ showroom.testdrive_bookings.count }}</span></p>
+                    <p class="mt-2 text-sm text-gray-500">Service Bookings: <span class="font-semibold" id="service-count-{{ showroom.id }}">{{ showroom.service_bookings.count }}</span></p>
+                    <button onclick="openVehicleSelectModal('{{ showroom.id }}', '{{ showroom.name }}')"
+                            class="mt-4 w-full flex items-center justify-center px-6 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all duration-200">
+                        Book Service
+                    </button>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-span-full text-center py-8 bg-gray-50 rounded-2xl">
+                <p class="text-gray-500">No showrooms available.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Vehicles Section -->
+    <div id="vehicles">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900">Available Vehicles</h2>
+            <p class="mt-4 text-lg text-gray-600">Schedule a test drive with our latest electric vehicles</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="vehicleGrid">
+            {% for vehicle in vehicles %}
+            <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 vehicle-card" data-showroom="{{ vehicle.showroom.id }}">
+                {% if vehicle.image %}
+                <div class="relative h-56 overflow-hidden rounded-t-2xl">
+                    <img src="{{ vehicle.image.url }}" 
+                         alt="{{ vehicle.name }}" 
+                         class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-500">
+                </div>
+                {% else %}
+                <div class="h-56 bg-gradient-to-br from-indigo-50 to-indigo-100 flex items-center justify-center rounded-t-2xl">
+                    <svg class="h-16 w-16 text-indigo-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                {% endif %}
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">{{ vehicle.name }}</h3>
+                            <p class="text-indigo-600 font-medium">{{ vehicle.model }}</p>
+                        </div>
+                        <p class="text-2xl font-bold text-indigo-600">${{ vehicle.price }}</p>
+                    </div>
+                    <p class="text-gray-600 mb-4 line-clamp-2">{{ vehicle.description }}</p>
+                    <p class="text-sm text-gray-500 mb-4">
+                        Showroom: <span class="font-medium">{{ vehicle.showroom.name }} - {{ vehicle.showroom.location }}</span>
+                    </p>
+                    <button onclick="openBookingModal('testdrive', '{{ vehicle.id }}', '{{ vehicle.name }}', '{{ vehicle.showroom.id }}')" 
+                            class="w-full flex items-center justify-center px-6 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all duration-200">
+                        Book Test Drive
+                        <svg class="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-span-full text-center py-8 bg-gray-50 rounded-2xl">
+                <p class="text-gray-500">No vehicles available.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Bookings Section -->
+    <div id="bookings">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900">Your Bookings</h2>
+            <p class="mt-4 text-lg text-gray-600">Manage your test drives and services</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Showroom</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="bookingTable">
+                        {% for booking in testdrive_bookings %}
+                        <tr class="hover:bg-gray-50 transition-colors duration-150 booking-row" data-showroom="{{ booking.vehicle.showroom.id }}">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Test Drive</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ booking.vehicle.name }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ booking.vehicle.showroom.name }} - {{ booking.vehicle.showroom.location }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ booking.testdrive_date|date:"M d, Y" }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600 max-w-xs truncate" title="{{ booking.description }}">{{ booking.description }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                    {% if booking.status == 'confirmed' %}bg-green-100 text-green-800
+                                    {% elif booking.status == 'pending' %}bg-yellow-100 text-yellow-800
+                                    {% elif booking.status == 'cancelled' %}bg-red-100 text-red-800
+                                    {% elif booking.status == 'completed' %}bg-blue-100 text-blue-800{% endif %}">
+                                    {{ booking.status|title }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <button onclick="openBookingModal('service', '{{ booking.vehicle.id }}', '{{ booking.vehicle.name }}', '{{ booking.vehicle.showroom.id }}')"
+                                        class="text-indigo-600 hover:text-indigo-900 font-medium transition-colors duration-200">
+                                    Book Service
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% for booking in service_bookings %}
+                        <tr class="hover:bg-gray-50 transition-colors duration-150 booking-row" data-showroom="{{ booking.vehicle.showroom.id }}">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Service</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ booking.vehicle.name }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ booking.vehicle.showroom.name }} - {{ booking.vehicle.showroom.location }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ booking.service_date|date:"M d, Y" }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600 max-w-xs truncate" title="{{ booking.description }}">{{ booking.description }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                    {% if booking.status == 'confirmed' %}bg-green-100 text-green-800
+                                    {% elif booking.status == 'pending' %}bg-yellow-100 text-yellow-800
+                                    {% elif booking.status == 'cancelled' %}bg-red-100 text-red-800
+                                    {% elif booking.status == 'completed' %}bg-blue-100 text-blue-800{% endif %}">
+                                    {{ booking.status|title }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">-</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">
+                                No bookings yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="fixed inset-0 bg-black bg-opacity-60 hidden transition-opacity duration-300" style="z-index: 50;">
+        <div class="fixed inset-0 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg" id="modalContent">
+                    <div class="bg-white px-6 py-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-xl font-bold text-gray-900" id="modalTitle"></h3>
+                            <button onclick="closeBookingModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none">
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <form id="bookingForm" method="post" action="">
+                            {% csrf_token %}
+                            <input type="hidden" name="vehicle_id" id="vehicleId">
+                            <input type="hidden" name="booking_type" id="bookingType">
+                            
+                            <div class="space-y-6">
+                                <div>
+                                    <label for="testdrive_date" class="block text-sm font-medium text-gray-700 testdrive-field">Test Drive Date</label>
+                                    <label for="service_date" class="block text-sm font-medium text-gray-700 service-field hidden">Service Date</label>
+                                    <input type="date" name="testdrive_date" id="testdrive_date"
+                                           min="{{ today|date:'Y-m-d' }}"
+                                           class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-4 py-2 testdrive-field">
+                                    <input type="date" name="service_date" id="service_date"
+                                           min="{{ today|date:'Y-m-d' }}"
+                                           class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-4 py-2 service-field hidden">
+                                </div>
+                                <div>
+                                    <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
+                                    <textarea name="description" id="description" rows="4" required
+                                              class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-4 py-2"
+                                              placeholder="Please describe your request..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="mt-8 flex justify-end space-x-4">
+                                <button type="button" onclick="closeBookingModal()"
+                                        class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                                    Cancel
+                                </button>
+                                <button type="submit"
+                                        class="px-4 py-2 rounded-lg bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                                    Submit Booking
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vehicle Select Modal for Showroom Service Booking -->
+    <div id="vehicleSelectModal" class="fixed inset-0 bg-black bg-opacity-60 hidden transition-opacity duration-300" style="z-index: 50;">
+        <div class="fixed inset-0 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg" id="vehicleSelectModalContent">
+                    <div class="bg-white px-6 py-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-xl font-bold text-gray-900" id="vehicleSelectModalTitle">Select Vehicle for Service</h3>
+                            <button onclick="closeVehicleSelectModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none">
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="space-y-4">
+                            <select id="vehicleSelect" 
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:text-sm bg-white text-gray-700">
+                                <option value="">Select a vehicle</option>
+                                {% for vehicle in vehicles %}
+                                    <option value="{{ vehicle.id }}" data-showroom="{{ vehicle.showroom.id }}">{{ vehicle.name }} - {{ vehicle.model }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="flex justify-end space-x-4">
+                                <button type="button" onclick="closeVehicleSelectModal()"
+                                        class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                                    Cancel
+                                </button>
+                                <button onclick="proceedToServiceBooking()"
+                                        class="px-4 py-2 rounded-lg bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.animate-fade-in-up {
+    animation: fadeInUp 1s ease-out;
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.scroll-smooth {
+    scroll-behavior: smooth;
+}
+</style>
+
+<script>
+// Parallax effect
+window.addEventListener('scroll', function() {
+    const parallaxImage = document.getElementById('parallaxImage');
+    let scrolled = window.pageYOffset;
+    parallaxImage.style.transform = 'translate3d(0, ' + (scrolled * 0.3) + 'px, 0)';
+});
+
+// Booking Modal Functions
+function openBookingModal(type, vehicleId, vehicleName, showroomId) {
+    const modal = document.getElementById('bookingModal');
+    const modalContent = document.getElementById('modalContent');
+    const title = document.getElementById('modalTitle');
+    const form = document.getElementById('bookingForm');
+    const testdriveFields = document.getElementsByClassName('testdrive-field');
+    const serviceFields = document.getElementsByClassName('service-field');
+    
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    
+    modal.style.opacity = '0';
+    modalContent.style.transform = 'scale(0.95)';
+    setTimeout(() => {
+        modal.style.opacity = '1';
+        modalContent.style.transform = 'scale(1)';
+    }, 10);
+    
+    document.getElementById('vehicleId').value = vehicleId;
+    document.getElementById('bookingType').value = type;
+    form.action = type === 'testdrive' ? "{% url 'customers:book_test_drive' %}" : "{% url 'customers:book_service' %}";
+    title.textContent = type === 'testdrive' ? `Book Test Drive for ${vehicleName}` : `Book Service for ${vehicleName}`;
+    
+    Array.from(testdriveFields).forEach(field => {
+        field.classList.toggle('hidden', type !== 'testdrive');
+        field.required = type === 'testdrive';
+    });
+    Array.from(serviceFields).forEach(field => {
+        field.classList.toggle('hidden', type !== 'service');
+        field.required = type === 'service';
+    });
+    
+    console.log('Opening modal for:', type, 'Vehicle ID:', vehicleId, 'Action:', form.action);
+}
+
+function closeBookingModal() {
+    const modal = document.getElementById('bookingModal');
+    const modalContent = document.getElementById('modalContent');
+    
+    modal.style.opacity = '0';
+    modalContent.style.transform = 'scale(0.95)';
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+        document.getElementById('bookingForm').reset();
+    }, 300);
+}
+
+document.addEventListener('click', function(e) {
+    const modal = document.getElementById('bookingModal');
+    if (e.target === modal) closeBookingModal();
+});
+
+// Vehicle Select Modal Functions
+function openVehicleSelectModal(showroomId, showroomName) {
+    const modal = document.getElementById('vehicleSelectModal');
+    const modalContent = document.getElementById('vehicleSelectModalContent');
+    const title = document.getElementById('vehicleSelectModalTitle');
+    const select = document.getElementById('vehicleSelect');
+    
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    
+    modal.style.opacity = '0';
+    modalContent.style.transform = 'scale(0.95)';
+    setTimeout(() => {
+        modal.style.opacity = '1';
+        modalContent.style.transform = 'scale(1)';
+    }, 10);
+    
+    title.textContent = `Select Vehicle for Service at ${showroomName}`;
+    select.dataset.showroom = showroomId;
+    filterVehiclesByShowroom(showroomId);
+}
+
+function closeVehicleSelectModal() {
+    const modal = document.getElementById('vehicleSelectModal');
+    const modalContent = document.getElementById('vehicleSelectModalContent');
+    
+    modal.style.opacity = '0';
+    modalContent.style.transform = 'scale(0.95)';
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }, 300);
+}
+
+function filterVehiclesByShowroom(showroomId) {
+    const select = document.getElementById('vehicleSelect');
+    const options = select.getElementsByTagName('option');
+    for (let option of options) {
+        if (option.value === '' || option.dataset.showroom === showroomId) {
+            option.style.display = 'block';
+        } else {
+            option.style.display = 'none';
+        }
+    }
+}
+
+function proceedToServiceBooking() {
+    const select = document.getElementById('vehicleSelect');
+    const vehicleId = select.value;
+    const vehicleName = select.options[select.selectedIndex].text;
+    const showroomId = select.dataset.showroom;
+    
+    if (vehicleId) {
+        closeVehicleSelectModal();
+        openBookingModal('service', vehicleId, vehicleName, showroomId);
+    } else {
+        alert('Please select a vehicle.');
+    }
+}
+
+document.addEventListener('click', function(e) {
+    const modal = document.getElementById('vehicleSelectModal');
+    if (e.target === modal) closeVehicleSelectModal();
+});
+
+// DOMContentLoaded for all event listeners
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('testdrive_date').setAttribute('min', today);
+    document.getElementById('service_date').setAttribute('min', today);
+    console.log("Test Drive URL: {% url 'customers:book_test_drive' %}");
+    console.log("Service URL: {% url 'customers:book_service' %}");
+
+    const showroomFilter = document.getElementById('showroomFilter');
+    if (showroomFilter) {
+        showroomFilter.addEventListener('change', function() {
+            const selectedShowroom = this.value;
+            const vehicleCards = document.querySelectorAll('.vehicle-card');
+            const bookingRows = document.querySelectorAll('.booking-row');
+            
+            vehicleCards.forEach(card => {
+                card.style.display = selectedShowroom === '' || card.dataset.showroom === selectedShowroom ? 'block' : 'none';
+            });
+            
+            bookingRows.forEach(row => {
+                row.style.display = selectedShowroom === '' || row.dataset.showroom === selectedShowroom ? 'table-row' : 'none';
+            });
+        });
+    } else {
+        console.error('showroomFilter element not found');
+    }
+});
+</script>
+{% endblock %}
